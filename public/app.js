@@ -435,15 +435,15 @@ function renderSavedTeams(){
   ${manual&&!complete?`<div class="wheel-team-status"><b>โหมดสุ่มทีละคน:</b> คนถัดไปจะเข้า ทีม ${nextIndex+1} · กดปุ่มหมุนวงล้อด้านซ้ายเพื่อสุ่มและจัดเข้าทีม</div>`:''}</div>
   <div class="wheel-team-grid">${teams.map((team,i)=>`<div class="wheel-team">
    <h4><span>🛡️ ทีม ${i+1}</span><span class="muted-note">${team.members.length} คน</span></h4>
-   <p class="team-leader">👑 หัวหน้าทีม: ${esc(team.leader)}</p>
-   ${team.members.filter(n=>n!==team.leader).map(name=>`<p class="team-member">${esc(name)}</p>`).join('')||'<p class="muted-note">รอสุ่มสมาชิกเพิ่ม</p>'}
+   ${team.leader?`<p class="team-leader">👑 หัวหน้าทีม: ${esc(team.leader)}</p>`:'<p class="muted-note">ไม่มีหัวหน้าทีม</p>'}
+   ${team.members.filter(n=>!team.leader||n!==team.leader).map(name=>`<p class="team-member">${esc(name)}</p>`).join('')||'<p class="muted-note">รอสุ่มสมาชิกเพิ่ม</p>'}
   </div>`).join('')}</div>
   <div class="toolbar" style="margin-top:12px">
    ${!manual?`<button type="button" class="btn primary" id="wheelRandomAll" ${remaining.length?'':'disabled'}>🎲 สุ่มสมาชิกที่เหลือเข้าทุกทีม</button>`:''}
-   <button type="button" class="btn small" id="wheelEditLeaders">✎ เปลี่ยนหัวหน้าทีม</button>
+   ${teams.some(team=>team.leader)?'<button type="button" class="btn small" id="wheelEditLeaders">✎ เปลี่ยนหัวหน้าทีม</button>':''}
   </div>
   ${complete?'<p class="muted-note">จัดสมาชิกครบทุกคนแล้ว</p>':manual?'<p class="muted-note">หมุนวงล้อทางด้านซ้ายเพื่อจัดสมาชิกเข้าทีมทีละคน โดยระบบจะเลื่อนไปทีมถัดไปให้อัตโนมัติ</p>':''}`;
- $('#wheelEditLeaders')?.addEventListener('click',()=>openLeaderPicker(teams.map(t=>({...t,members:[...t.members]})),[...new Set(teams.flatMap(t=>t.members||[]))]));
+ $('#wheelEditLeaders')?.addEventListener('click',()=>openLeaderPicker(teams.map(t=>({...t,leader:t.leader||'',members:[...t.members]})),[...new Set(teams.flatMap(t=>[...(t.members||[]),...(t.leader?[t.leader]:[])]))]));
  $('#wheelRandomAll')?.addEventListener('click',randomizeAllTeams);
 }
 function chooseTeamMode(isNewSetup=true){
@@ -511,7 +511,7 @@ function wheel(){
  return `<div class="hero"><div><div class="eyebrow">RANDOM PICKER / TEAM SHUFFLE</div><h3>วงล้อสุ่มชื่อ</h3><p>สุ่มผู้โชคดีและจัดทีมพร้อมหัวหน้าทีมในคลิกเดียว</p></div><div class="hero-tag">สมาชิกที่ใช้งาน ${names.length} คน</div></div>
  <div class="wheel-layout"><div class="panel"><div class="wheel-stage"><div class="wheel-pointer"></div><canvas id="wheelCanvas"></canvas><div class="wheel-hub">★</div></div><div class="toolbar" style="justify-content:center"><button class="btn primary wheel-spin-btn" id="spinWheel">🎡 หมุนวงล้อสุ่ม 1 คน</button></div><div class="wheel-result" id="wheelResult" style="margin-top:16px">พร้อมแล้ว! กดปุ่มเพื่อเริ่มหมุนวงล้อ</div></div>
  <div class="panel wheel-controls"><div><h3>👥 รายชื่อในวงล้อ</h3><p class="muted-note">รายชื่อที่ยังไม่ได้เป็นหัวหน้าทีมหรือถูกจัดเข้าทีมเท่านั้น</p><textarea id="wheelNamesInput" class="wheel-names">${esc(initial)}</textarea><div class="toolbar" style="margin-top:9px"><button class="btn small" id="wheelReloadNames">โหลดรายชื่อสมาชิกที่มีอยู่</button><button class="btn small" id="wheelShuffleNames">สลับลำดับชื่อ</button><button class="btn small danger" id="wheelClearAll">ล้างรายชื่อ/ทีม</button></div></div>
- <div class="field"><label>จำนวนทีมที่ต้องการแบ่ง (2–20 ทีม)</label><input id="wheelTeamCount" type="number" min="2" max="20" value="${savedWheelTeams?.teams?.length||2}"></div><button class="btn primary" id="wheelMakeTeams">⇄ สร้างทีม + เลือกหัวหน้าทีม</button><div id="wheelTeamsResult"></div><p class="muted-note">หลังเลือกหัวหน้าทีมแล้ว สามารถสุ่มสมาชิกทั้งหมดเข้าทีมพร้อมกัน หรือสุ่มเข้าทีมทีละคนได้</p></div></div>`;
+ <div class="field"><label>จำนวนทีมที่ต้องการแบ่ง (2–20 ทีม)</label><input id="wheelTeamCount" type="number" min="2" max="20" value="${savedWheelTeams?.teams?.length||2}"></div><div class="toolbar"><button class="btn primary" id="wheelMakeTeams">⇄ สร้างทีม + เลือกหัวหน้าทีม</button><button class="btn" id="wheelMakeTeamsNoLeader">👥 สร้างทีมแบบไม่มีหัวหน้า</button></div><div id="wheelTeamsResult"></div><p class="muted-note">เลือกได้ว่าจะกำหนดหัวหน้าทีม หรือแบ่งสมาชิกเป็นทีมโดยไม่มีหัวหน้า จากนั้นสุ่มทั้งหมดหรือสุ่มทีละคนด้วยวงล้อได้</p></div></div>`;
 }
 function bindWheel(){
  if(savedWheelTeams?.teams?.length)syncWheelPool();
@@ -554,13 +554,27 @@ function bindWheel(){
    updateWheelSpinButton();if($('#spinWheel'))$('#spinWheel').disabled=!wheelNames().length;
   },4300);
  });
+ const getTeamSetup=()=>{
+  const list=wheelNames(),count=Number($('#wheelTeamCount')?.value);
+  if(!list.length){toast('กรุณาเพิ่มรายชื่อก่อน');return null}
+  if(!Number.isInteger(count)||count<2||count>20){toast('จำนวนทีมต้องอยู่ระหว่าง 2–20 ทีม');return null}
+  if(count>list.length){toast('จำนวนทีมต้องไม่มากกว่าจำนวนรายชื่อที่เหลือ');return null}
+  return {list,count};
+ };
  $('#wheelMakeTeams')?.addEventListener('click',()=>{
-  const list=wheelNames(),count=Number($('#wheelTeamCount').value);
-  if(!list.length){toast('กรุณาเพิ่มรายชื่อก่อน');return}
-  if(!Number.isInteger(count)||count<2||count>20){toast('จำนวนทีมต้องอยู่ระหว่าง 2–20 ทีม');return}
-  if(count>list.length){toast('จำนวนทีมต้องไม่มากกว่าจำนวนรายชื่อที่เหลือ');return}
-  const draftTeams=Array.from({length:count},(_,i)=>({leader:list[i],members:[]}));
-  openLeaderPicker(draftTeams,list);
+  const setup=getTeamSetup();if(!setup)return;
+  const draftTeams=Array.from({length:setup.count},(_,i)=>({leader:setup.list[i],members:[]}));
+  openLeaderPicker(draftTeams,setup.list);
+ });
+ $('#wheelMakeTeamsNoLeader')?.addEventListener('click',()=>{
+  const setup=getTeamSetup();if(!setup)return;
+  if(savedWheelTeams?.teams?.length&&!confirm('การสร้างทีมใหม่จะแทนที่ผลการแบ่งทีมเดิม ต้องการดำเนินการหรือไม่?'))return;
+  savedWheelTeams={
+   teams:Array.from({length:setup.count},()=>({leader:null,members:[]})),
+   createdAt:new Date().toISOString(),pickMode:'auto',nextTeamIndex:0
+  };
+  persistWheelTeams();syncWheelPool();randomizeAllTeams();
+  const result=$('#wheelResult');if(result)result.textContent='สร้างทีมแบบไม่มีหัวหน้าและสุ่มสมาชิกเรียบร้อยแล้ว';
  });
 }
 
