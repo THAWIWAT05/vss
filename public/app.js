@@ -289,7 +289,7 @@ function isAdmin(){return !!state?.isAdmin}
 $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();$('#loginError').textContent='';try{await api('/api/login',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});await boot()}catch(err){$('#loginError').textContent=err.message}});
 $('#logoutBtn').onclick=async()=>{await api('/api/logout',{method:'POST'});state=null;$('#appView').classList.add('hidden');$('#loginView').classList.remove('hidden')};
 
-async function boot(){const me=await api('/api/me');if(!me.user){$('#loginView').classList.remove('hidden');$('#appView').classList.add('hidden');return}$('#loginView').classList.add('hidden');$('#appView').classList.remove('hidden');installGCSoundUI();installReportsNav();installWheelStyles();installImpostorStyles();installWerewolfStyles();installWerewolfDeathEffects();installWerewolfSkillEffects();$('#userName').textContent=me.user.name;$('#userRole').textContent=me.isAdmin?'ผู้ดูแลระบบ':'สมาชิกแก๊ง';$('#userAvatar').textContent=(me.user.name||'G').slice(0,1).toUpperCase();document.querySelectorAll('.nav-item').forEach(b=>{const adminPages=['dashboard','wheel','audit','members','inventory','history','adminRooms'];b.classList.toggle('hidden',!me.isAdmin&&adminPages.includes(b.dataset.page))});if(!me.isAdmin){page='bingo';document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.page==='bingo'))}await refresh();await loadBingo().catch(e=>toast(e.message))}
+async function boot(){const me=await api('/api/me');if(!me.user){$('#loginView').classList.remove('hidden');$('#appView').classList.add('hidden');return}$('#loginView').classList.add('hidden');$('#appView').classList.remove('hidden');installTabletExperience();installGCSoundUI();installReportsNav();installWheelStyles();installImpostorStyles();installWerewolfStyles();installWerewolfDeathEffects();installWerewolfSkillEffects();$('#userName').textContent=me.user.name;$('#userRole').textContent=me.isAdmin?'ผู้ดูแลระบบ':'สมาชิกแก๊ง';$('#userAvatar').textContent=(me.user.name||'G').slice(0,1).toUpperCase();document.querySelectorAll('.nav-item').forEach(b=>{const adminPages=['dashboard','wheel','audit','members','inventory','history','adminRooms'];b.classList.toggle('hidden',!me.isAdmin&&adminPages.includes(b.dataset.page))});if(!me.isAdmin){page='bingo';document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.page==='bingo'))}await refresh();await loadBingo().catch(e=>toast(e.message))}
 
 async function refresh(){state=await api('/api/data?date='+encodeURIComponent(selectedDate));$('#todayChip').textContent=state.today;$('#requestBadge')?.closest('.nav-item')?.remove();$('#deliveryBadge').textContent=state.summary.pendingDeliveries;$('#attendanceBadge').textContent='3 รอบ';render()}
 
@@ -1247,6 +1247,91 @@ function wire(){
  });
 
  document.querySelectorAll('[data-delivery-decision]').forEach(b=>b.onclick=async()=>{let reason='';if(b.dataset.deliveryDecision==='rejected'){reason=prompt('ระบุเหตุผลที่ตีกลับรายการส่งของ')||'';if(!reason)return}if(!confirm(b.dataset.deliveryDecision==='verified'?'ยืนยันรับของและเพิ่มเข้าคลัง?':'ยืนยันตีกลับรายการ?'))return;try{await api(`/api/deliveries/${b.dataset.id}/decision`,{method:'POST',body:JSON.stringify({decision:b.dataset.deliveryDecision,reason})});await refresh();toast('อัปเดตรายการส่งของแล้ว')}catch(e){toast(e.message)}});
+}
+
+
+/* iPad / tablet adaptive layer: safe areas, touch targets, responsive game boards and effects. */
+function installTabletExperience(){
+ if(document.getElementById('gcTabletExperience'))return;
+ let viewport=document.querySelector('meta[name="viewport"]');
+ if(!viewport){viewport=document.createElement('meta');viewport.name='viewport';document.head.appendChild(viewport);}
+ viewport.content='width=device-width, initial-scale=1, viewport-fit=cover';
+ const st=document.createElement('style');st.id='gcTabletExperience';st.textContent=`
+ :root{--gc-safe-top:env(safe-area-inset-top,0px);--gc-safe-right:env(safe-area-inset-right,0px);--gc-safe-bottom:env(safe-area-inset-bottom,0px);--gc-safe-left:env(safe-area-inset-left,0px);--gc-touch:44px}
+ html{min-height:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:16px}
+ body{min-height:100%;min-height:100dvh;overscroll-behavior-y:contain}
+ button,[role="button"],input,select,textarea{touch-action:manipulation}
+ button,[role="button"]{ -webkit-tap-highlight-color:transparent}
+ input,select,textarea{font-size:16px!important}
+ img,canvas,video,svg{max-width:100%}
+ #appView{min-height:100dvh;padding-bottom:var(--gc-safe-bottom)}
+ #content{min-width:0;max-width:100%;overflow-wrap:anywhere}
+ .im-shell,.ww-shell,.bingo-main,.gct-shell,.arm-shell{max-width:100%;min-width:0}
+ .im-shell,.ww-shell{border-radius:clamp(12px,2vw,20px)}
+ .im-body,.ww-body{min-width:0}
+ .im-panel,.ww-panel,.im-player,.ww-player{min-width:0;overflow-wrap:anywhere}
+ .im-btn,.ww-btn,.ww-action,.im-shell button,.bingo-main button,.gct-shell button,.arm-shell button{min-height:var(--gc-touch);touch-action:manipulation}
+ .im-field input,.im-field select,.im-field textarea,.ww-field input,.ww-field select{min-height:var(--gc-touch);font-size:16px}
+ .ww-chat-form input{min-height:var(--gc-touch);font-size:16px}
+ .ww-chat-messages,.ww-info-content,.im-shell aside,.ww-body aside,.bingo-main aside{ -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+ #gcSoundDock{right:max(12px,var(--gc-safe-right))!important;bottom:max(12px,var(--gc-safe-bottom))!important}
+ #gcSoundToggle{width:48px!important;height:48px!important;min-width:48px;min-height:48px}
+ #gcSoundPanel{max-width:calc(100vw - 24px);max-height:70dvh;overflow:auto;-webkit-overflow-scrolling:touch}
+ #wwDeathFx,#wwSkillFx{padding:var(--gc-safe-top) var(--gc-safe-right) var(--gc-safe-bottom) var(--gc-safe-left)}
+ #wwDeathFx .wwfx-actor{width:min(94vw,1050px);height:min(68dvh,700px);top:41%}
+ #wwDeathFx .wwfx-title{left:max(18px,5vw);right:max(18px,5vw);bottom:max(24px,calc(5dvh + var(--gc-safe-bottom)))}
+ #wwSkillFx .wwskill-card{width:min(92vw,700px);max-height:calc(88dvh - var(--gc-safe-top) - var(--gc-safe-bottom));overflow:auto}
+ .ww-info-modal{padding:max(8px,var(--gc-safe-top)) max(8px,var(--gc-safe-right)) max(8px,var(--gc-safe-bottom)) max(8px)}
+ .ww-info-dialog{max-height:calc(94dvh - var(--gc-safe-top) - var(--gc-safe-bottom))}
+ @media (min-width:681px) and (max-width:1100px){
+   #content{padding-left:clamp(10px,2vw,22px);padding-right:clamp(10px,2vw,22px)}
+   .im-grid,.ww-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+   .im-body,.ww-body{padding:clamp(13px,2vw,22px)}
+   .im-panel,.ww-panel{padding:clamp(13px,1.8vw,18px)}
+   .im-players,.ww-players{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
+   .bingo-main{grid-template-columns:minmax(0,1.5fr) minmax(230px,.8fr)!important;gap:12px!important}
+   .bingo-main>aside,.game-right-sidebar,.right-game-sidebar,.right-sidebar,.sidebar-right{position:static!important;max-height:72dvh;overflow:auto}
+   .ww-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ }
+ @media (max-width:850px){
+   .bingo-main{grid-template-columns:minmax(0,1fr)!important}
+   .bingo-main>aside,.game-right-sidebar,.right-game-sidebar,.right-sidebar,.sidebar-right{position:static!important;max-height:none!important;overflow:visible!important}
+ }
+ @media (max-width:680px){
+   :root{--gc-touch:46px}
+   #content{padding-left:10px;padding-right:10px}
+   .im-grid,.ww-grid{grid-template-columns:minmax(0,1fr)}
+   .im-body,.ww-body{padding:10px}
+   .im-hero,.ww-hero{padding:18px 15px}
+   .im-panel,.ww-panel{padding:13px}
+   .im-vote{flex-wrap:wrap}
+   .ww-action-grid{grid-template-columns:minmax(0,1fr)}
+   .ww-role-guide-grid,.ww-info-role-list{grid-template-columns:minmax(0,1fr)}
+   #wwDeathFx .wwfx-actor{width:100vw;height:56dvh;top:38%}
+   #wwDeathFx .wwfx-title{bottom:calc(5dvh + var(--gc-safe-bottom))}
+   #wwDeathFx .wwfx-title h2{font-size:clamp(26px,7vw,36px)}
+   #wwSkillFx .wwskill-card{width:calc(100vw - 20px);padding:16px}
+ }
+ @media (orientation:landscape) and (max-height:600px) and (pointer:coarse){
+   #wwDeathFx .wwfx-actor{height:58dvh;top:38%}
+   #wwDeathFx .wwfx-title{bottom:calc(12px + var(--gc-safe-bottom))}
+   #wwDeathFx .wwfx-title h2{font-size:clamp(23px,4vw,34px)}
+   #wwDeathFx .wwfx-title p{font-size:12px}
+   #wwSkillFx .wwskill-card{max-height:82dvh;padding:12px}
+   .ww-info-dialog{max-height:88dvh}
+   .im-body,.ww-body{gap:10px}
+ }
+ @media (hover:none) and (pointer:coarse){
+   button,.btn,.im-btn,.ww-btn,.ww-action,.ww-info-trigger{cursor:pointer; -webkit-user-select:none;user-select:none}
+   button:active,.btn:active,.im-btn:active,.ww-btn:active,.ww-action:active{transform:scale(.985);filter:brightness(1.12)}
+   .ww-action:hover{background:#172335;border-color:#526176}
+   *{-webkit-tap-highlight-color:transparent}
+ }
+ @media(prefers-reduced-motion:reduce){
+   .ww-action,.im-btn,.ww-btn,button{scroll-behavior:auto!important}
+ }
+ `;
+ document.head.appendChild(st);
 }
 
 setInterval(()=>{if(state)refresh().catch(()=>{})},45000);
